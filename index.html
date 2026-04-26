@@ -1,18 +1,128 @@
-<!doctype html><html><meta charset=utf8><body>
-<input id=n><button onclick=s()>Start</button>
-<div id=q></div><script>
-f=[
-{q:"wärmste Jahre?",o:["5","10","3","20"],a:"5"},
-{q:"heißester Monat?",o:["Jul21","Aug20","Jun22","Jul19"],a:"Jul21"},
-{q:"Meeresspiegel?",o:["10","20","30","40"],a:"20"},
-{q:"Lebensmittelpreise?",o:["10","20","30","40"],a:"20"},
-{q:"CO2 Anstieg?",o:["70","90","110","50"],a:"90"}
-];
-i=scr=0;nm="";
-s=()=>{nm=n.value||"Spiel";g()}
-g=()=>q.innerHTML=f[i].q+"<br>"+f[i].o.map(x=>`<button onclick=nx('${x}')>${x}</button>`).join("")
-nx=x=>{
-if(x==f[i].a)scr++;i++;
-i<f.length?g():q.innerHTML=nm+" "+scr+"/5"
-}
-</script></body></html>
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EU Klima-Fakten Quiz</title>
+    <style>
+        :root {
+            --bg-color: #064e3b; /* Dunkelgrün */
+            --card-bg: #ffffff;
+            --btn-1: #e21b3c; --btn-2: #1368ce;
+            --btn-3: #d89e00; --btn-4: #26890c;
+        }
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background-color: var(--bg-color);
+            margin: 0; display: flex; justify-content: center; align-items: center;
+            min-height: 100vh; color: #333;
+        }
+        #quiz-box {
+            background: var(--card-bg);
+            width: 90%; max-width: 600px;
+            padding: 30px; border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            text-align: center;
+        }
+        h1 { color: var(--bg-color); margin-bottom: 20px; }
+        .question-text { font-size: 1.4rem; font-weight: bold; margin-bottom: 25px; min-height: 60px; }
+        .options-grid {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 15px;
+        }
+        button.opt {
+            border: none; border-radius: 8px; padding: 20px 10px;
+            color: white; font-size: 1.1rem; font-weight: bold;
+            cursor: pointer; transition: transform 0.1s;
+        }
+        button.opt:active { transform: scale(0.95); }
+        .opt:nth-child(1) { background: var(--btn-1); }
+        .opt:nth-child(2) { background: var(--btn-2); }
+        .opt:nth-child(3) { background: var(--btn-3); }
+        .opt:nth-child(4) { background: var(--btn-4); }
+        input#name-input {
+            padding: 12px; width: 80%; border: 2px solid #ddd;
+            border-radius: 10px; margin-bottom: 20px; font-size: 1rem;
+        }
+        .start-btn {
+            background: var(--bg-color); color: white; border: none;
+            padding: 15px 40px; border-radius: 10px; cursor: pointer; font-size: 1.2rem;
+        }
+        #score-display { font-size: 1.5rem; font-weight: bold; color: var(--bg-color); }
+    </style>
+</head>
+<body>
+
+<div id="quiz-box">
+    <div id="setup">
+        <h1>🌍 EU Klima-Quiz</h1>
+        <p>Basiert auf den 10 globalen Fakten der EU</p>
+        <input type="text" id="name-input" placeholder="Dein Name...">
+        <br>
+        <button class="start-btn" onclick="startQuiz()">Quiz starten</button>
+    </div>
+    
+    <div id="game" style="display:none;">
+        <div class="question-text" id="q-text">Frage lädt...</div>
+        <div class="options-grid" id="options"></div>
+    </div>
+
+    <div id="result" style="display:none;">
+        <h1>Ergebnis</h1>
+        <div id="score-display"></div>
+        <br>
+        <button class="start-btn" onclick="location.reload()">Nochmal spielen</button>
+    </div>
+</div>
+
+<script>
+    const facts = [
+        { q: "Europa erwärmt sich schneller als der globale Durchschnitt. Um wie viel?", o: ["1.1°C", "1.5°C", "2.2°C", "3.0°C"], a: "2.2°C" },
+        { q: "Welches Ziel verfolgt der EU Green Deal bis zum Jahr 2050?", o: ["Wirtschaftsstopp", "Klimaneutralität", "Mars-Besiedlung", "Plastik-Verbot"], a: "Klimaneutralität" },
+        { q: "Was ist laut Video eine Hauptfolge des Klimawandels in Südeuropa?", o: ["Mehr Schneefall", "Extreme Dürren", "Vulkanausbrüche", "Sinkende Preise"], a: "Extreme Dürren" },
+        { q: "Wie viele Menschen weltweit sind bereits von Klimafolgen betroffen?", o: ["Alle", "Nur Küstenbewohner", "Nur Farmer", "Niemand"], a: "Alle" },
+        { q: "Was muss laut EU weltweit reduziert werden, um die Erwärmung zu stoppen?", o: ["Sauerstoff", "CO2-Emissionen", "Internetnutzung", "Städtebau"], a: "CO2-Emissionen" }
+    ];
+
+    let currentIdx = 0;
+    let score = 0;
+    let playerName = "";
+
+    function startQuiz() {
+        playerName = document.getElementById('name-input').value || "Gast";
+        document.getElementById('setup').style.display = 'none';
+        document.getElementById('game').style.display = 'block';
+        showQuestion();
+    }
+
+    function showQuestion() {
+        const f = facts[currentIdx];
+        document.getElementById('q-text').innerText = f.q;
+        const optDiv = document.getElementById('options');
+        optDiv.innerHTML = "";
+        f.o.forEach(opt => {
+            const btn = document.createElement('button');
+            btn.className = 'opt';
+            btn.innerText = opt;
+            btn.onclick = () => checkAnswer(opt);
+            optDiv.appendChild(btn);
+        });
+    }
+
+    function checkAnswer(selected) {
+        if (selected === facts[currentIdx].a) score++;
+        currentIdx++;
+        if (currentIdx < facts.length) {
+            showQuestion();
+        } else {
+            showResult();
+        }
+    }
+
+    function showResult() {
+        document.getElementById('game').style.display = 'none';
+        document.getElementById('result').style.display = 'block';
+        document.getElementById('score-display').innerText = `${playerName}, du hast ${score} von ${facts.length} Punkten!`;
+    }
+</script>
+</body>
+</html>
